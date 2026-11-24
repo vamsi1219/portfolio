@@ -99,3 +99,4 @@ This is a static frontend application (`dist/` after `npm run build`). You can d
 3. Configure SPA fallback routing (redirect unknown paths to `index.html`) so `/projects/:slug` routes work on direct page refresh
 # portfoili
 # portfoili
+# portfolio
