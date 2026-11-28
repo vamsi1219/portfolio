@@ -40,6 +40,9 @@ export const Contact: React.FC = () => {
     message: '',
   });
   const [errors, setErrors] = useState<FormErrors>({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
+  const [submitMessage, setSubmitMessage] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -91,16 +94,60 @@ export const Contact: React.FC = () => {
     if (submitted) setSubmitted(false);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const validationErrors = validate();
     if (Object.keys(validationErrors).length > 0) {
       setErrors(validationErrors);
       setSubmitted(false);
+      setSubmitError(null);
       return;
     }
+
     setErrors({});
-    setSubmitted(true);
+    setIsSubmitting(true);
+    setSubmitError(null);
+
+    try {
+      const response = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          fullName: form.fullName.trim(),
+          email: form.email.trim(),
+          subject: form.subject.trim(),
+          message: form.message.trim(),
+        }),
+      });
+
+      const data = (await response.json().catch(() => ({}))) as {
+        ok?: boolean;
+        message?: string;
+        error?: string;
+      };
+
+      if (!response.ok || !data.ok) {
+        setSubmitError(
+          data.error ||
+            'Unable to submit via server right now. You can send directly using the email button below.'
+        );
+        setSubmitted(true);
+        setSubmitMessage(null);
+      } else {
+        setSubmitted(true);
+        setSubmitMessage(
+          data.message || 'Your query has been sent to Vamsi Koduri.'
+        );
+      }
+    } catch {
+      setSubmitError(
+        'Server endpoint unavailable in local preview. Use the email button or copy your message below.'
+      );
+      setSubmitted(true);
+      setSubmitMessage(null);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const mailtoHref = `mailto:${profileData.contact.email}?subject=${encodeURIComponent(
@@ -354,21 +401,34 @@ export const Contact: React.FC = () => {
                 )}
               </div>
 
-              {/* Honest Frontend-only Validation Success Feedback */}
+              {/* Submission Feedback */}
               {submitted && (
                 <div
                   role="status"
-                  className="rounded-xl border border-[#A3E635]/40 bg-[#A3E635]/10 p-4 space-y-3"
+                  className={`rounded-xl border p-4 space-y-3 ${
+                    submitError
+                      ? 'border-[#F59E0B]/40 bg-[#F59E0B]/10'
+                      : 'border-[#A3E635]/40 bg-[#A3E635]/10'
+                  }`}
                 >
                   <div className="flex items-start gap-2.5 text-sm text-[#F9FAFB]">
-                    <CheckCircle2 className="h-5 w-5 text-[#A3E635] shrink-0 mt-0.5" />
+                    {submitError ? (
+                      <AlertCircle className="h-5 w-5 text-[#F59E0B] shrink-0 mt-0.5" />
+                    ) : (
+                      <CheckCircle2 className="h-5 w-5 text-[#A3E635] shrink-0 mt-0.5" />
+                    )}
                     <div>
-                      <p className="font-semibold text-[#A3E635]">
-                        Message validated and ready to send
+                      <p
+                        className={`font-semibold ${
+                          submitError ? 'text-[#FBBF24]' : 'text-[#A3E635]'
+                        }`}
+                      >
+                        {submitError
+                          ? 'Direct email fallback ready'
+                          : 'Query submitted'}
                       </p>
                       <p className="mt-1 text-xs text-[#D1D5DB]">
-                        This is a frontend-only portfolio (no backend mail server). Use
-                        your email client or copy the message below to send it directly.
+                        {submitError || submitMessage}
                       </p>
                     </div>
                   </div>
@@ -403,14 +463,15 @@ export const Contact: React.FC = () => {
 
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
                 <p className="text-xs text-[#9CA3AF]">
-                  Frontend-validated form with direct <code className="text-[#A3E635]">mailto:</code> support.
+                  Sends directly via <code className="text-[#A3E635]">/api/contact</code> with <code className="text-[#A3E635]">mailto:</code> fallback.
                 </p>
                 <button
                   type="submit"
-                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#A3E635] px-6 py-3 text-sm font-semibold text-[#0B0F19] hover:bg-[#bef264] transition-all active:scale-[0.98]"
+                  disabled={isSubmitting}
+                  className="inline-flex items-center justify-center gap-2 rounded-xl bg-[#A3E635] px-6 py-3 text-sm font-semibold text-[#0B0F19] hover:bg-[#bef264] disabled:opacity-60 disabled:cursor-not-allowed transition-all active:scale-[0.98]"
                 >
                   <Send className="h-4 w-4" />
-                  <span>Prepare Message</span>
+                  <span>{isSubmitting ? 'Sending...' : 'Send Message'}</span>
                 </button>
               </div>
             </form>

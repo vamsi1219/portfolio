@@ -86,7 +86,7 @@ export const profileData: ProfileData = {
       'Add your resume PDF to public/resume/Vamsi_Koduri_Resume.pdf and set resume.isConfigured = true in src/data/profile.ts.',
   },
   seo: {
-    siteUrl: 'https://vamsikoduri.dev',
+    siteUrl: 'https://portfolio-delta-wheat-ilpwlod0k6.vercel.app',
     title: 'Vamsi Koduri | Full Stack Developer',
     description:
       'Portfolio of Vamsi Koduri — Full Stack Developer with 1.8 years of experience building modern web and mobile applications with React, React Native, Java, and Spring Boot.',
